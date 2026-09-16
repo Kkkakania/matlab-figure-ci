@@ -11,19 +11,19 @@ from pathlib import Path
 import yaml
 
 from . import __version__
+from .artifacts import inspect_artifacts
 from .config import ConfigError, load_config
 from .gallery import run_gallery_check
 from .matlab import run_matlab_render
-from .report import load_results, save_json_report, save_markdown, save_results
 from .release import (
     release_preflight_exit_code,
     release_preflight_payload,
     release_preflight_summary,
     run_release_preflight,
 )
+from .report import load_results, save_json_report, save_markdown, save_results
 from .result import CheckResults, Finding
 from .scanners import run_scan
-
 
 EXAMPLE_CONFIG = """project:
   name: matlab-scientific-figures
@@ -240,6 +240,35 @@ def command_gallery(args) -> int:
     config = _load_config_arg(args)
     result = run_gallery_check(Path.cwd(), config)
     _print_gallery(result)
+    return result.exit_code
+
+
+def command_artifact(args) -> int:
+    if args.min_width < 0 or args.min_height < 0:
+        print("--min-width and --min-height must not be negative", file=sys.stderr)
+        return 2
+    if args.min_dpi is not None and (not math.isfinite(args.min_dpi) or args.min_dpi <= 0):
+        print("--min-dpi must be a finite number greater than zero", file=sys.stderr)
+        return 2
+    result = inspect_artifacts(
+        Path.cwd(),
+        args.paths,
+        min_width=args.min_width,
+        min_height=args.min_height,
+        min_dpi=args.min_dpi,
+    )
+    if args.format == "json":
+        print(json.dumps(result.to_dict(), indent=2, sort_keys=True))
+    else:
+        for item in result.items:
+            details = " ".join(f"{key}={value}" for key, value in sorted(item.details.items()))
+            print(f"{item.status.upper()} {item.path}{(' ' + details) if details else ''}")
+            for finding in item.findings:
+                print(f"  {finding.severity.upper()} {finding.rule_id} {finding.message}")
+        print(
+            f"{result.error_count} error(s), {result.warning_count} warning(s), "
+            f"{len(result.items)} artifact(s) inspected."
+        )
     return result.exit_code
 
 
@@ -657,6 +686,14 @@ def build_parser() -> argparse.ArgumentParser:
     gallery = subparsers.add_parser("gallery", help="check expected gallery outputs")
     gallery.add_argument("--config", default="mfigci.yml")
     gallery.set_defaults(func=command_gallery)
+
+    artifact = subparsers.add_parser("artifact", help="inspect PNG/SVG figure dimensions, DPI, and safety")
+    artifact.add_argument("paths", nargs="+", help="repository-relative PNG or SVG paths")
+    artifact.add_argument("--format", choices=["text", "json"], default="text", help="output format")
+    artifact.add_argument("--min-width", type=int, default=0, help="minimum rendered width")
+    artifact.add_argument("--min-height", type=int, default=0, help="minimum rendered height")
+    artifact.add_argument("--min-dpi", type=float, help="minimum PNG DPI; requires pHYs metadata")
+    artifact.set_defaults(func=command_artifact)
 
     render = subparsers.add_parser("render", help="run optional MATLAB batch rendering")
     render.add_argument("--config", default="mfigci.yml")

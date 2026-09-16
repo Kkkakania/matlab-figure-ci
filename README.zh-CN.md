@@ -82,6 +82,9 @@ mfigci scan --config mfigci.yml
 mfigci scan --config mfigci.yml --fail-on-warnings
 mfigci scan --config mfigci.yml --paths src/plot.m docs/usage.md
 mfigci gallery --config mfigci.yml
+mfigci artifact gallery/*.png gallery/*.svg
+mfigci artifact gallery/*.png --min-width 1200 --min-height 800 --min-dpi 300
+mfigci artifact gallery/*.png gallery/*.svg --format json
 mfigci check --config mfigci.yml --report mfigci-report.md
 mfigci check --config mfigci.yml --report mfigci-report.md --fail-on-warnings
 mfigci report --input .mfigci-results.json --output mfigci-report.md
@@ -98,6 +101,35 @@ mfigci release-preflight --output release-preflight.json
 mfigci release-preflight --require-dist
 mfigci release-preflight --check-pypi-name --pypi-timeout 3
 ```
+
+## 检查渲染成品
+
+`mfigci artifact` 使用 Python 标准库检查已经生成的 PNG 和 SVG，不依赖
+Pillow 等额外图像库。它适合接在 MATLAB、Matplotlib 或其他渲染流程之后：
+
+```bash
+mfigci artifact gallery/*.png gallery/*.svg
+```
+
+PNG 检查会报告像素尺寸、位深、颜色类型，以及 `pHYs` 块中存在的物理
+分辨率。可以按实际投稿规范设置栅格阈值，并让尺寸不足或缺少 DPI 元数据的
+成品在 CI 中失败：
+
+```bash
+mfigci artifact gallery/*.png \
+  --min-width 1200 --min-height 800 --min-dpi 300
+```
+
+SVG 检查会解析 XML，报告声明尺寸和 `viewBox`，并拒绝脚本元素与未嵌入的
+资源引用。SVG 与分辨率无关，因此不会套用像素和 DPI 阈值。需要稳定的机器
+可读字段时使用：
+
+```bash
+mfigci artifact gallery/*.png gallery/*.svg --format json
+```
+
+该命令检查成品完整性与公开发布卫生，不判断科研结论是否有效，也不承诺满足
+某一本期刊；阈值必须来自真实投稿要求。
 
 `mfigci check` 会同时写出 Markdown 报告和机器可读 JSON：
 
@@ -248,6 +280,7 @@ presets:
 |---|---|
 | `mfigci scan` | 扫描隐私、来源和风险文件扩展名 |
 | `mfigci gallery` | 检查 expected gallery 文件是否存在、非空，并使用允许格式 |
+| `mfigci artifact` | 检查 PNG/SVG 尺寸、DPI 元数据、完整性和嵌入资源安全 |
 | `mfigci check` | 执行 scan、gallery、可选 render，并写出报告 |
 | `mfigci report` | 从 `.mfigci-results.json` 生成完整 Markdown、PR comment Markdown、证据包 Markdown 或 JSON |
 | `mfigci init` | 生成 starter 配置和 GitHub Actions workflow |

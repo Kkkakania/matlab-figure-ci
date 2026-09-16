@@ -110,6 +110,9 @@ mfigci scan --config mfigci.yml
 mfigci scan --config mfigci.yml --fail-on-warnings
 mfigci scan --config mfigci.yml --paths src/plot.m docs/usage.md
 mfigci gallery --config mfigci.yml
+mfigci artifact gallery/*.png gallery/*.svg
+mfigci artifact gallery/*.png --min-width 1200 --min-height 800 --min-dpi 300
+mfigci artifact gallery/*.png gallery/*.svg --format json
 mfigci check --config mfigci.yml --report mfigci-report.md
 mfigci check --config mfigci.yml --report mfigci-report.md --fail-on-warnings
 mfigci report --input .mfigci-results.json --output mfigci-report.md
@@ -127,6 +130,38 @@ mfigci release-preflight --output release-preflight.json
 mfigci release-preflight --require-dist
 mfigci release-preflight --check-pypi-name --pypi-timeout 3
 ```
+
+## Inspect Rendered Artifacts
+
+`mfigci artifact` performs a dependency-free inspection of committed PNG and
+SVG outputs. It is useful after MATLAB, Matplotlib, or another renderer has
+already produced the files:
+
+```bash
+mfigci artifact gallery/*.png gallery/*.svg
+```
+
+For PNG files it reports pixel dimensions, bit depth, color type, and physical
+resolution when a `pHYs` chunk is present. Optional raster thresholds make
+undersized or missing-DPI outputs fail in CI:
+
+```bash
+mfigci artifact gallery/*.png \
+  --min-width 1200 --min-height 800 --min-dpi 300
+```
+
+For SVG files it parses the XML, reports the declared dimensions and
+`viewBox`, and rejects script elements or non-embedded resource references.
+Pixel and DPI thresholds do not apply to SVG because it is resolution
+independent. Use JSON output when another workflow needs stable fields:
+
+```bash
+mfigci artifact gallery/*.png gallery/*.svg --format json
+```
+
+The command checks artifact integrity and publication hygiene. It does not
+claim that a figure is scientifically valid or accepted by a specific journal;
+choose thresholds from the actual submission requirements.
 
 `mfigci check` writes both a Markdown report and machine-readable JSON:
 
@@ -299,6 +334,7 @@ shape as the main file, and cannot include nested `presets`.
 |---|---|
 | `mfigci scan` | Scan privacy, provenance, and risky file extensions |
 | `mfigci gallery` | Check expected gallery files exist, are non-empty, and use allowed formats |
+| `mfigci artifact` | Inspect PNG/SVG dimensions, DPI metadata, integrity, and embedded-resource safety |
 | `mfigci check` | Run scan, gallery, optional render, and write reports |
 | `mfigci report` | Build full Markdown, PR-comment Markdown, evidence-packet Markdown, triage Markdown, or JSON from `.mfigci-results.json` |
 | `mfigci init` | Generate starter config and GitHub Actions workflow |

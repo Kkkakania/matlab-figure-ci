@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added `mfigci artifact` for dependency-free PNG/SVG inspection, including
+  PNG dimensions and DPI metadata, SVG script/external-reference checks,
+  optional raster thresholds, and stable JSON output.
 - Release preflight now requires wheel and source archives for the current
   project version instead of accepting stale files left in `dist/`.
 - Added `release-preflight --pypi-timeout` so slow or restricted networks can

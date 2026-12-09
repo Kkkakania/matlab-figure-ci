@@ -50,6 +50,9 @@ def run_gallery_check(root: str | Path, config: dict) -> GalleryResults:
         if not path.exists():
             result.items.append(GalleryItem("error", rel, "missing expected gallery file"))
             continue
+        if not path.is_file():
+            result.items.append(GalleryItem("error", rel, "expected gallery path is not a regular file"))
+            continue
         size = path.stat().st_size
         if size == 0:
             result.items.append(GalleryItem("error", rel, "empty gallery file"))

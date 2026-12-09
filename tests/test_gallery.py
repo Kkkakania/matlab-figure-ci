@@ -50,6 +50,13 @@ def test_gallery_reports_missing_file(tmp_path):
     assert "missing" in result.items[0].message
 
 
+def test_gallery_rejects_directory_named_like_a_figure(tmp_path):
+    (tmp_path / "gallery" / "plot.png").mkdir(parents=True)
+    result = run_gallery_check(tmp_path, write_config(tmp_path, ["plot.png"], min_size=1))
+    assert result.error_count == 1
+    assert "not a regular file" in result.items[0].message
+
+
 def test_gallery_reports_empty_file(tmp_path):
     gallery = tmp_path / "gallery"
     gallery.mkdir()
